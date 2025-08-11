@@ -1,0 +1,58 @@
+<code>{String.raw`// 1) Install deps
+//    npm i express cors nodemailer dotenv
+
+// 2) server.js
+import express from 'express';
+import cors from 'cors';
+import nodemailer from 'nodemailer';
+import 'dotenv/config';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST, // e.g. smtp.gmail.com (with app password) or your SMTP
+  port: parseInt(process.env.SMTP_PORT || '587', 10),
+  secure: false,
+  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+});
+
+app.post('/api/contact', async (req, res) => {
+  try {
+    const { name, email, phone, ageGroup, courseTitle, message, timestamp } = req.body || {};
+    const text = [
+      'New enquiry from landing page',
+      `Name: \${name}`,
+      `Email: \${email}`,
+      `Phone: \${phone || '-'}`,
+      `Age: \${ageGroup || '-'}`,
+      `Course: \${courseTitle || '-'}`,
+      `Message: \${message || '-'}`,
+      `Timestamp: \${timestamp}`,
+    ].join('\n');
+
+    await transporter.sendMail({
+      from: \`Ashkam Classes <\${process.env.SMTP_USER}>\`,
+      to: process.env.LEADS_TO || 'ashkam58@gmail.com',
+      subject: \`New enquiry: \${name} • \${courseTitle || 'Course'}\`,
+      text,
+    });
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false, error: 'mail_failed' });
+  }
+});
+
+app.listen(process.env.PORT || 3001, () => console.log('Server ready'));
+
+// 3) .env
+// SMTP_HOST=smtp.gmail.com
+// SMTP_PORT=587
+// SMTP_USER=your_email@gmail.com
+// SMTP_PASS=your_app_password
+// LEADS_TO=lead_receiver@example.com
+
+// 4) Deploy backend (Railway/Render/Vercel functions). Update frontend fetch('/api/contact') to your URL.`}</code>
